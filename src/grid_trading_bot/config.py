@@ -33,9 +33,10 @@ class BotConfig(BaseModel):
         trailing: Whether the grid trails an uptrend.
         cash: Starting quote balance.
         fee_rate: Proportional per-fill fee (e.g. ``0.001`` = 10 bps).
+        lot_step: Optional exchange base-quantity step (see :class:`GridStrategy`).
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
 
     symbol: str = "BTC/USDT"
     lower: float = Field(default=85.0, gt=0)
@@ -48,13 +49,11 @@ class BotConfig(BaseModel):
     trailing: bool = False
     cash: float = Field(default=10_000.0, ge=0)
     fee_rate: float = Field(default=0.001, ge=0)
+    lot_step: float | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def _check_bounds(self) -> BotConfig:
-        if self.upper <= self.lower:
-            raise ValueError("upper must be greater than lower")
-        if self.trailing and self.take_profit is not None:
-            raise ValueError("trailing and take_profit cannot be combined")
+        self.build_strategy()  # GridStrategy owns the grid rules; raises ValueError
         return self
 
     @property
@@ -83,6 +82,7 @@ class BotConfig(BaseModel):
             take_profit=self.take_profit,
             stop_loss=self.stop_loss,
             trailing=self.trailing,
+            lot_step=self.lot_step,
         )
 
     def build_exchange(self) -> SimulatedExchange:

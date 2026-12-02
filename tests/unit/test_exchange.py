@@ -37,6 +37,15 @@ def test_equity_marks_to_price() -> None:
     assert math.isclose(ex.equity("USDT"), 500.0 + 2.0 * 150.0)
 
 
-def test_negative_fee_rate_raises() -> None:
+@pytest.mark.parametrize("fee_rate", [-0.01, math.nan, math.inf])
+def test_invalid_fee_rate_raises(fee_rate: float) -> None:
     with pytest.raises(ValueError):
-        SimulatedExchange(fee_rate=-0.01)
+        SimulatedExchange(fee_rate=fee_rate)
+
+
+def test_balances_do_not_drift_over_repeated_fills() -> None:
+    ex = SimulatedExchange(balances={"BTC": 0.3}, fee_rate=0.001)
+    for _ in range(3):
+        ex.execute(Order(symbol="BTC/USDT", side=Side.SELL, quantity=0.1, price=100.0))
+    assert ex.balance("BTC") == 0.0  # not 2.7e-17 or -2.7e-17
+    assert ex.balance("USDT") == 29.97  # 3 x (10.00 - 0.01 fee)

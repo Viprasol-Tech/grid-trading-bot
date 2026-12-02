@@ -1,14 +1,18 @@
 """A simulated exchange for paper trading and backtests.
 
 Holds base/quote balances and fills orders instantly at a given price, charging a
-proportional fee. Symbols are ``BASE/QUOTE`` (e.g. ``BTC/USDT``).
+proportional fee. Symbols are ``BASE/QUOTE`` (e.g. ``BTC/USDT``). Balances are
+kept as exact decimals, so repeated fills do not accumulate binary-float drift.
 
 Part of Grid Trading Bot by Viprasol Tech Private Limited (https://viprasol.com).
 """
 
 from __future__ import annotations
 
-from grid_trading_bot.models import Fill, Order, Side
+import math
+from decimal import Decimal
+
+from grid_trading_bot.models import Fill, Order, Side, exact
 
 
 class SimulatedExchange:
@@ -19,13 +23,15 @@ class SimulatedExchange:
         fee_rate: Proportional fee on each fill's notional (e.g. ``0.001`` = 10 bps).
 
     Raises:
-        ValueError: If ``fee_rate`` is negative.
+        ValueError: If ``fee_rate`` is negative or not finite.
     """
 
     def __init__(self, balances: dict[str, float] | None = None, fee_rate: float = 0.001) -> None:
-        if fee_rate < 0:
-            raise ValueError("fee_rate must be non-negative")
-        self._balances: dict[str, float] = dict(balances or {})
+        if not math.isfinite(fee_rate) or fee_rate < 0:
+            raise ValueError("fee_rate must be a finite non-negative number")
+        self._balances: dict[str, Decimal] = {
+            asset: exact(amount) for asset, amount in (balances or {}).items()
+        }
         self._prices: dict[str, float] = {}
         self.fee_rate = fee_rate
 
@@ -39,7 +45,7 @@ class SimulatedExchange:
 
     def balance(self, asset: str) -> float:
         """Return the held quantity of ``asset`` (``0.0`` if none)."""
-        return self._balances.get(asset, 0.0)
+        return float(self._balances.get(asset, Decimal(0)))
 
     def execute(self, order: Order) -> Fill:
         """Fill ``order`` at its price, updating balances and charging the fee.
@@ -54,15 +60,18 @@ class SimulatedExchange:
             A :class:`Fill` recording the order and the fee paid.
         """
         base, quote = order.symbol.split("/")
-        notional = order.notional
-        fee = notional * self.fee_rate
+        quantity = exact(order.quantity)
+        notional = exact(order.price) * quantity
+        fee = notional * exact(self.fee_rate)
+        balances = self._balances
+        zero = Decimal(0)
         if order.side is Side.BUY:
-            self._balances[quote] = self.balance(quote) - notional - fee
-            self._balances[base] = self.balance(base) + order.quantity
+            balances[quote] = balances.get(quote, zero) - notional - fee
+            balances[base] = balances.get(base, zero) + quantity
         else:
-            self._balances[base] = self.balance(base) - order.quantity
-            self._balances[quote] = self.balance(quote) + notional - fee
-        return Fill(order=order, fee=fee)
+            balances[base] = balances.get(base, zero) - quantity
+            balances[quote] = balances.get(quote, zero) + notional - fee
+        return Fill(order=order, fee=float(fee))
 
     def equity(self, quote: str = "USDT") -> float:
         """Total equity valued in ``quote`` at the latest known prices.

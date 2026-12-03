@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/version-0.2.0-orange?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/mypy-strict-2a6db2?style=flat-square&logo=python&logoColor=white" alt="mypy strict">
   <img src="https://img.shields.io/badge/lint-ruff-d7ff64?style=flat-square&logo=ruff&logoColor=black" alt="Ruff">
-  <img src="https://img.shields.io/badge/tests-60%20passing-brightgreen?style=flat-square&logo=pytest&logoColor=white" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-92%20passing-brightgreen?style=flat-square&logo=pytest&logoColor=white" alt="Tests">
   <a href="https://t.me/viprasol_help"><img src="https://img.shields.io/badge/Telegram-support-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
   <a href="https://github.com/Viprasol-Tech/grid-trading-bot/stargazers"><img src="https://img.shields.io/github/stars/Viprasol-Tech/grid-trading-bot?style=flat-square&logo=github" alt="Stars"></a>
 </p>
@@ -42,7 +42,7 @@
 - 🏜️ **Simulated exchange included** — base/quote balances, proportional fees, no API keys or risk.
 - ⚙️ **Declarative config** — describe a run in a validated JSON file (`BotConfig`) and share/version it.
 - 🖥️ **CLI subcommands** — `demo`, `backtest`, `init-config`, and `version`; feed your own price CSV.
-- 🧪 **Modern tooling** — ruff, mypy (strict), 60 pytest cases, GitHub Actions CI.
+- 🧪 **Modern tooling** — ruff, mypy (strict), 92 pytest cases, GitHub Actions CI.
 
 ## 🚀 Quickstart
 

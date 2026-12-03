@@ -46,3 +46,23 @@ def test_build_exchange_funds_quote_asset() -> None:
 def test_negative_fee_rejected() -> None:
     with pytest.raises(ValueError):
         BotConfig(fee_rate=-0.1)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"upper": float("inf")},
+        {"quantity": float("nan")},
+        {"cash": float("inf")},
+        {"stop_loss": 90.0},  # above lower=85: would trip on the first tick
+        {"take_profit": 110.0},  # inside the grid
+        {"quantity": 0.15, "lot_step": 0.1},
+    ],
+)
+def test_config_uses_the_strategy_validation(kwargs: dict[str, float]) -> None:
+    with pytest.raises(ValueError):
+        BotConfig(**kwargs)  # type: ignore[arg-type]
+
+
+def test_lot_step_passes_through_to_strategy() -> None:
+    assert BotConfig(quantity=0.5, lot_step=0.01).build_strategy().lot_step == 0.01

@@ -31,13 +31,14 @@ def test_geometric_endpoints_match_bounds() -> None:
     assert len(lines) == 7
 
 
-def test_geometric_index_round_trips() -> None:
+def test_geometric_orders_fill_at_line_prices() -> None:
+    ex = SimulatedExchange(balances={"USDT": 10_000.0}, fee_rate=0.0)
     strat = GridStrategy(
         lower=100.0, upper=400.0, levels=3, quantity=1.0, spacing=GridSpacing.GEOMETRIC
     )
-    # The nearest line to each line price is that line's own index.
-    for i, line in enumerate(strat.grid_lines()):
-        assert strat._index_for(line) == i
+    strat.on_price("BTC/USDT", 400.0, ex)
+    orders = strat.on_price("BTC/USDT", 90.0, ex)
+    assert [o.price for o in orders] == strat.grid_lines()[1::-1]  # 200 then 100
 
 
 def test_geometric_buys_on_dip() -> None:
@@ -45,10 +46,12 @@ def test_geometric_buys_on_dip() -> None:
     strat = GridStrategy(
         lower=80.0, upper=125.0, levels=11, quantity=1.0, spacing=GridSpacing.GEOMETRIC
     )
+    # The 100 line computes as 99.99999999999997; 100.0 still counts as on it.
     strat.on_price("BTC/USDT", 100.0, ex)
     orders = strat.on_price("BTC/USDT", 85.0, ex)
-    assert len(orders) == 1
-    assert orders[0].side is Side.BUY
+    lines = strat.grid_lines()
+    assert [o.side for o in orders] == [Side.BUY] * 3
+    assert [o.price for o in orders] == [lines[4], lines[3], lines[2]]  # ~95.6, ~91.5, ~87.5
 
 
 def test_geometric_differs_from_arithmetic() -> None:
